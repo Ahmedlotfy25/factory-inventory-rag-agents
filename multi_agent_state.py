@@ -111,3 +111,33 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+
+
+import re
+from llama_index.core import Settings
+import tools_and_rag
+
+def clean_tool_text(text: str) -> str:
+    cleaned = re.split(r"\n?-{3,}.*|\n?Can you provide .*\n?and SKU-\d+\?.*", str(text), maxsplit=1)[0]
+    lines = [
+        line for line in cleaned.splitlines()
+        if not line.strip().lower().startswith(("can you provide ", "which machines use ", "what are the emergency procedures ", "is sku-"))
+    ]
+    return "\n".join(lines).strip()
+
+def build_grounded_report(sku: str = "SKU-204", estimated_cost: float = 9430.0) -> str:
+    reorder_info = clean_tool_text(tools_and_rag.reorder_tool.fn(sku))
+    approval_info = clean_tool_text(tools_and_rag.approval_tool.fn(estimated_cost))
+    risk_info = clean_tool_text(tools_and_rag.risk_tool.fn(sku))
+    prompt = (
+        f"Write a concise, complete summary strictly for {sku} using ONLY the text below.\n"
+        f"Do NOT invent numbers, suppliers, or SKUs. Finish every sentence completely.\n\n"
+        f"[REORDER]\n{reorder_info}\n\n"
+        f"[APPROVAL]\n{approval_info}\n\n"
+        f"[RISK]\n{risk_info}"
+    )
+    try:
+        resp = Settings.llm.complete(prompt, max_tokens=600)
+    except TypeError:
+        resp = Settings.llm.complete(prompt)
+    return resp.text.strip()
