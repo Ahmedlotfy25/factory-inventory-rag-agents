@@ -44,8 +44,6 @@ rag_tool = QueryEngineTool.from_defaults(
 )
 
 SYSTEM_PROMPT = """You are an inventory and procurement assistant for a factory.
-Today's date is November 27, 2026 (end of month).
-
 Before answering any question:
 1. Look at the available data first: use list_items_below_min and calculate_reorder for stock
    levels, order quantities and costs. Never calculate numbers yourself.
