@@ -56,3 +56,86 @@ Before answering any question:
    Do not invent data.
 5. Answer in English, briefly, and mention the supplier, quantity, cost and approver you used.
 """
+
+
+import json
+from datetime import datetime
+from llama_index.core.tools import FunctionTool
+
+DRAFTS_FILE = Path("po_drafts.json")
+
+
+def check_approval_authority(estimated_cost: float) -> str:
+    rules_info = query_engine.query(
+        f"What is the purchasing policy, approval limit, and authorized approver for an order costing {estimated_cost}?"
+    )
+    return f"Estimated Cost: {estimated_cost}\nPolicy & Approval Reference:\n{rules_info}"
+
+
+def assess_supplier_and_machine_risk(sku: str) -> str:
+    sku_u = sku.upper()
+    item = INVENTORY.get(sku_u)
+    if not item:
+        return f"SKU '{sku_u}' not found in INVENTORY."
+    risk_info = query_engine.query(
+        f"For SKU {sku_u} ({item.get('name', '')}), what are the supplier delivery delays, supplier performance, affected machines, and emergency procedures?"
+    )
+    return (
+        f"SKU: {sku_u} | Name: {item.get('name')} | Stock: {item.get('stock')} | "
+        f"Min Level: {item.get('min_level')} | Criticality: {item.get('criticality')}\n"
+        f"Supplier & Machine Risk Details:\n{risk_info}"
+    )
+
+
+def create_purchase_order_draft(
+    sku: str,
+    quantity: int,
+    estimated_cost: float,
+    supplier: str,
+    approver: str,
+) -> str:
+    drafts = []
+    if DRAFTS_FILE.exists():
+        try:
+            drafts = json.loads(DRAFTS_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            drafts = []
+    draft = {
+        "draft_id": f"PO-{len(drafts) + 1:04d}",
+        "created_at": datetime.now().isoformat(),
+        "sku": sku.upper(),
+        "quantity": quantity,
+        "estimated_cost": estimated_cost,
+        "supplier": supplier,
+        "approver": approver,
+        "status": "PENDING_APPROVAL",
+    }
+    drafts.append(draft)
+    DRAFTS_FILE.write_text(json.dumps(drafts, indent=2, ensure_ascii=False), encoding="utf-8")
+    return f"Saved purchase order draft successfully: {json.dumps(draft, ensure_ascii=False)}"
+
+
+approval_tool = FunctionTool.from_defaults(
+    check_approval_authority,
+    name="check_approval_authority",
+    description="Check approval limits and authorized approver for an estimated order cost.",
+)
+
+risk_tool = FunctionTool.from_defaults(
+    assess_supplier_and_machine_risk,
+    name="assess_supplier_and_machine_risk",
+    description="Assess supplier delivery delays, supplier performance, affected machines, and emergency procedures for a SKU.",
+)
+
+draft_po_tool = FunctionTool.from_defaults(
+    create_purchase_order_draft,
+    name="create_purchase_order_draft",
+    description="Create and save a pending purchase order draft.",
+)
+
+MULTI_AGENT_ORCHESTRATOR_PROMPT = (
+    "You are the central Multi-Agent Orchestrator for a factory inventory and procurement system. "
+    "Today's date is December 8, 2026. "
+    "Coordinate InventoryAgent, KnowledgeAgent, PolicyApprovalAgent, RiskAgent, and ProcurementDraftAgent "
+    "accurately without inventing numbers, suppliers, SKUs, or approval rules."
+)
