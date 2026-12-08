@@ -133,7 +133,6 @@ draft_po_tool = FunctionTool.from_defaults(
 
 MULTI_AGENT_ORCHESTRATOR_PROMPT = (
     "You are the central Multi-Agent Orchestrator for a factory inventory and procurement system. "
-    "Today's date is December 8, 2026. "
     "Coordinate InventoryAgent, KnowledgeAgent, PolicyApprovalAgent, RiskAgent, and ProcurementDraftAgent "
     "accurately without inventing numbers, suppliers, SKUs, or approval rules."
 )
