@@ -1,5 +1,6 @@
 from llama_index.core.evaluation import FaithfulnessEvaluator, RelevancyEvaluator
-from local_llm import llm as judge_llm      # local model instead of the HF API
+from local_llm import build_local_llm
+judge_llm = build_local_llm()     # local model instead of the HF API
 from query import query_engine
 
 faithfulness = FaithfulnessEvaluator(llm=judge_llm)
