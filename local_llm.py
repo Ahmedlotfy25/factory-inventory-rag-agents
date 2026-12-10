@@ -23,3 +23,4 @@ def build_local_llm(
             pass
     Settings.llm = llm
     return llm
+lm = build_local_llm()
